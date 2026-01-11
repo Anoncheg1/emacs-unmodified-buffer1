@@ -389,7 +389,7 @@ Optional argument ARGS `undo' arguments."
                        (eq (get-char-property pend 'invisible) 'outline))
               (outline-show-entry))))
         ;; else - buffer not visible
-      (apply orig-fun args))
+      (apply orig-fun args)))
     ;; (if-let* ((win (get-buffer-window (current-buffer) t)) ; check that buffer is visible
     ;;           (start-pos (+ (line-number-at-pos (window-start win)) 3))
     ;;           (end-pos (- (line-number-at-pos (window-end win)) 3)))
@@ -417,13 +417,9 @@ Optional argument ARGS `undo' arguments."
     ;;       (apply orig-fun args)))
     ;;   ;; else - buffer not visible
     ;;   (apply orig-fun args))
-
-    )
   ;; - clear modified keys if not buffer is not modified now.
   (unless (buffer-modified-p)
-    (setq unmodified-buffer1--dict-modified-keys nil) ; not clear cech, but clear modified list
-    ))
-
+    (setq unmodified-buffer1--dict-modified-keys nil))) ; not clear cech, but clear modified list
 
 ;; -- Hooks activation
 (defun unmodified-buffer1-add-hooks ()
