@@ -91,7 +91,7 @@
 ;; - TON (Telegram) address: UQC8rjJFCHQkfdp7KmCkTZCb5dGzLFYe2TzsiZpfsnyTFt9D
 ;; -- includes
 (require 'org-macs) ; for `org-goto-line'
-
+(require 'outline) ; for 'outline-show-entry
 ;;; Code:
 
 ;; -- Variables
@@ -121,7 +121,7 @@ Not require for mode, may be safely removded from
   :type 'boolean
   :group 'unmodified-buffer1)
 
-(defcustom unmodified-buffer1-undo-hidden-fix-flag t
+(defcustom unmodified-buffer1-undo-outline-hidden-fix-flag t
   "Non-nil means show hidden entity if `undo' jump to hidden one."
   :type 'boolean
   :group 'unmodified-buffer1)
@@ -205,6 +205,9 @@ N is the zero-based, return position start from 0."
 
 ;; (let ((st "foo\nbar\nbaz\nqux"))
 ;;   (unmodified-buffer1--str-line-at-pos (unmodified-buffer1--nth-newline-pos st 99) st)) ; foo
+
+
+(require 'outline) ; for undo fix for outline mode
 
 
 ;; -- Dict - hash table
@@ -344,12 +347,12 @@ Optional argument ARGS unused."
     (setq unmodified-buffer1--unmod-content-length (buffer-size)))
   (unmodified-buffer1--dict-cl))
 
-(defun pos-at-line-col (l)
-  "Return buffer position at line L and column C."
-  (save-excursion
-    (goto-char (point-min))
-    (forward-line (1- l))
-    (line-end-position)))
+;; (defun pos-at-line-col (l)
+;;   "Return buffer position at line L and column C."
+;;   (save-excursion
+;;     (goto-char (point-min))
+;;     (forward-line (1- l))
+;;     (line-end-position)))
 
 
 (defun unmodified-buffer1-undo-advice (orig-fun &rest args)
@@ -362,8 +365,6 @@ Optional argument ARGS `undo' arguments."
   (if (or (not unmodified-buffer1-undo-not-jump-flag)
           (not unmodified-buffer1--dict-modified-keys))
       (apply orig-fun args)
-    ;; (let ((win (get-buffer-window (current-buffer) t)))
-    ;;   (print (list "undo-advice1" (get-buffer-window (current-buffer) t) (line-number-at-pos (window-start win)) (line-number-at-pos (window-end win)) unmodified-buffer1--dict-modified-keys)))
     ;; else
     (if-let* ((win (get-buffer-window (current-buffer) t)) ; check that buffer is visible
               (start-pos (window-start win))
@@ -380,15 +381,13 @@ Optional argument ARGS `undo' arguments."
           ;;              (eq (get-char-property pend 'invisible) 'outline)))
           (when (or (<= p start-pos)
                     (>= p end-pos)
-                    (and unmodified-buffer1-undo-hidden-fix-flag
+                    (and unmodified-buffer1-undo-outline-hidden-fix-flag
                          (eq (get-char-property pend 'invisible) 'outline)))
             (goto-char p)
             ;; - show outline if line is hidden (fix for Undo for outline.)
-            (when (and unmodified-buffer1-undo-hidden-fix-flag
+            (when (and unmodified-buffer1-undo-outline-hidden-fix-flag
                        (eq (get-char-property pend 'invisible) 'outline))
-              (outline-show-entry)
-              )
-            ))
+              (outline-show-entry))))
         ;; else - buffer not visible
       (apply orig-fun args))
     ;; (if-let* ((win (get-buffer-window (current-buffer) t)) ; check that buffer is visible
