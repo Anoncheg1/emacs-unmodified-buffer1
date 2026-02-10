@@ -185,16 +185,17 @@ preceding newline or 0."
 (defun unmodified-buffer1--nth-newline-pos (string n)
   "Return position of the N-th \\n in STRING.
 N is the zero-based, return position start from 0."
-   (if (eq n 0)
-       0
-     ;; else
-     (when (and (stringp string) (integerp n) (> n 0))
-       (let ((i -1)
-             (count 0))
-         (while (and (< count n)
-                     (setq i (string-match "\n" string (1+ i))))
-           (setq count (1+ count)))
-         (and (= count n) (1+ i))))))
+  (if (eq n 0)
+      0
+    ;; else
+    (when (and (stringp string) (integerp n) (> n 0))
+      (let ((i -1)
+            (count 0))
+        (while (and (< count n)
+                    (setq i (save-match-data (string-match "\n" string (1+ i)))))
+          (setq count (1+ count)))
+        (and (= count n) (1+ i))))))
+
 (when (not
      (and
       (eq (unmodified-buffer1--nth-newline-pos "foo\nbar\nbaz\nqux" 3) 12)
@@ -232,7 +233,6 @@ Return
 - nil - if not equal,
 - t - if hash of value is equal to stored hash or line of stored buffer
   in `unmodified-buffer1--unmod-content'."
-
   (let* ((hash-value (sxhash-equal value))
          (found (gethash key unmodified-buffer1--dict))) ; hash of line
 
@@ -248,6 +248,7 @@ Return
           (push key unmodified-buffer1--dict-modified-keys))
         ;; (print (list "unmodified-buffer1--dict-compare" unmodified-buffer1--dict-modified-keys))
         ;; - save cash, and return result
+
         (if line-pos
             (eq (puthash key
                          (sxhash-equal (car (unmodified-buffer1--str-line-at-pos line-pos unmodified-buffer1--unmod-content))) ; value
@@ -361,7 +362,7 @@ If all modified lines is visible don't move pointer with undo.
 Aplied for visible buffers only.
 Argument ORIG-FUN `undo'.
 Optional argument ARGS `undo' arguments."
-  (print (list "here" unmodified-buffer1--dict-modified-keys))
+  ;; (print (list "here" unmodified-buffer1--dict-modified-keys))
   (if (or (not unmodified-buffer1-undo-not-jump-flag)
           (not unmodified-buffer1--dict-modified-keys))
       (apply orig-fun args)
