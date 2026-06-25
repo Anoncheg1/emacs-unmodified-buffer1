@@ -57,6 +57,7 @@
 ;;
 ;; if you want old Undo jumping style set:
 ;; (setopt unmodified-buffer1-undo-not-jump-flag nil)
+;; (setopt unmodified-buffer1-undo-outline-hidden-fix-flag nil)
 
 ;; Installation using straight.el and use-package:
 
@@ -121,6 +122,7 @@ Not require for mode, may be safely removded from
   :type 'boolean
   :group 'unmodified-buffer1)
 
+;;;###autoload
 (defcustom unmodified-buffer1-undo-outline-hidden-fix-flag t
   "Non-nil means show hidden entity if `undo' jump to hidden one."
   :type 'boolean
@@ -233,30 +235,31 @@ Return
 - nil - if not equal,
 - t - if hash of value is equal to stored hash or line of stored buffer
   in `unmodified-buffer1--unmod-content'."
-  (let* ((hash-value (sxhash-equal value))
-         (found (gethash key unmodified-buffer1--dict))) ; hash of line
+  (when unmodified-buffer1--unmod-content
+    (let* ((hash-value (sxhash-equal value))
+           (found (gethash key unmodified-buffer1--dict))) ; hash of line
 
-    (if found
-        (eq found hash-value) ; compare
-      ;; else - not found - put new and compare (puthash return value)
-      ;; (print (list "unmodified-buffer1--dict-compare1" key (unmodified-buffer1--nth-newline-pos unmodified-buffer1--unmod-content key)))
-      (let* ((line-pos (unmodified-buffer1--nth-newline-pos unmodified-buffer1--unmod-content key)))
-        ;; (print (list "unmodified-buffer1--dict-compare2" line-pos found hash-value "key:" key value unmodified-buffer1--dict))
-        ;; (print (list (sxhash-equal (unmodified-buffer1--str-line-at-pos line-pos unmodified-buffer1--unmod-content)) (unmodified-buffer1--str-line-at-pos line-pos unmodified-buffer1--unmod-content)))
-        ;; - save line number
-        (unless (member key unmodified-buffer1--dict-modified-keys)
-          (push key unmodified-buffer1--dict-modified-keys))
-        ;; (print (list "unmodified-buffer1--dict-compare" unmodified-buffer1--dict-modified-keys))
-        ;; - save cash, and return result
+      (if found
+          (eq found hash-value) ; compare
+        ;; else - not found - put new and compare (puthash return value)
+        ;; (print (list "unmodified-buffer1--dict-compare1" key (unmodified-buffer1--nth-newline-pos unmodified-buffer1--unmod-content key)))
+        (let* ((line-pos (unmodified-buffer1--nth-newline-pos unmodified-buffer1--unmod-content key)))
+          ;; (print (list "unmodified-buffer1--dict-compare2" line-pos found hash-value "key:" key value unmodified-buffer1--dict))
+          ;; (print (list (sxhash-equal (unmodified-buffer1--str-line-at-pos line-pos unmodified-buffer1--unmod-content)) (unmodified-buffer1--str-line-at-pos line-pos unmodified-buffer1--unmod-content)))
+          ;; - save line number
+          (unless (member key unmodified-buffer1--dict-modified-keys)
+            (push key unmodified-buffer1--dict-modified-keys))
+          ;; (print (list "unmodified-buffer1--dict-compare" unmodified-buffer1--dict-modified-keys))
+          ;; - save cash, and return result
 
-        (if line-pos
-            (eq (puthash key
-                         (sxhash-equal (car (unmodified-buffer1--str-line-at-pos line-pos unmodified-buffer1--unmod-content))) ; value
-                         unmodified-buffer1--dict)
-                hash-value)
-          ;; else - no linie in saved buffer, we use just nil
-          (puthash key nil unmodified-buffer1--dict)
-          nil)))))
+          (if line-pos
+              (eq (puthash key
+                           (sxhash-equal (car (unmodified-buffer1--str-line-at-pos line-pos unmodified-buffer1--unmod-content))) ; value
+                           unmodified-buffer1--dict)
+                  hash-value)
+            ;; else - no linie in saved buffer, we use just nil
+            (puthash key nil unmodified-buffer1--dict)
+            nil))))))
 
 (defun unmodified-buffer1--all (l)
   "Like python all function applied to L list."
@@ -321,6 +324,7 @@ Optional argument ARGS unused."
              ;; s1)
              (unmodified-buffer1--dict-compare (1- (line-number-at-pos (line-beginning-position)))
                                                (buffer-substring-no-properties (line-beginning-position) (line-end-position))))
+    ;; not modified?
     (when (and
            ;; s2)
            ;; (when
@@ -338,7 +342,9 @@ Optional argument ARGS unused."
       (set-buffer-modified-p nil)
       (when-let (bfn (buffer-file-name))
         (unlock-file bfn))
-      (run-hooks 'unmodified-buffer1-hook))))
+      ;; commented!!!!! - because cause run after-save-hook if nothing changed.
+      ;; (run-hooks 'unmodified-buffer1-hook)
+      )))
 
 (defun unmodified-buffer1-save-or-revert ()
   "Re-save content after buffer is saved or reverted."
