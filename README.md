@@ -2,8 +2,6 @@
 
 A minor mode that automatically restores an Emacs buffer modified state in case its contents match the not modified buffer content.
 
-Also allow to prevent ```undo``` to jump to visible lines.
-
 This package provides an Emacs hook to automatically revert a buffer's modified state, in case the buffer has been changed back to match the original content of the buffer.
 
 Unlike "arthurcgusmao/unmodified-buffer" 2022 package, we don't use timer 0.5 sec, we don't save buffer to a file.
@@ -18,7 +16,9 @@ To detect that buffer returned to a first state, we do 4 steps:
 3) compare all hashes of lines - it is 1) step stored as cache
 4) compare full buffer to a string if 1), 2) and 3) was successful.
 
-So, we never restore buffer without full comparision with saved copy.
+We always shure that buffer was modified or not and may compare full buffer with copy on rare cases.
+
+Prevent ```undo``` to jump to last modified visible line if buffer was restored.
 
 ## Configuration:
 ```elisp
@@ -27,13 +27,6 @@ So, we never restore buffer without full comparision with saved copy.
 (add-hook 'text-mode-hook 'unmodified-buffer1-mode) ;; Optional
 (add-hook 'prog-mode-hook 'unmodified-buffer1-mode) ;; Optional
 ```
-
-If you like classic `Undo` jumping style set:
-```elisp
-(setopt unmodified-buffer1-undo-not-jump-flag nil)
-(setopt unmodified-buffer1-undo-outline-hidden-fix-flag nil)
-```
-
 ## Installation using straight.el and use-package:
 ```elisp
 (use-package unmodified-buffer

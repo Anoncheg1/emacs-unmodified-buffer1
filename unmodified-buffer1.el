@@ -55,10 +55,6 @@
 ;; (add-hook 'text-mode-hook 'unmodified-buffer1-mode)
 ;; (add-hook 'prog-mode-hook 'unmodified-buffer1-mode)
 ;;
-;; if you want old Undo jumping style set:
-;; (setopt unmodified-buffer1-undo-not-jump-flag nil)
-;; (setopt unmodified-buffer1-undo-outline-hidden-fix-flag nil)
-
 ;; Installation using straight.el and use-package:
 
 ;; (use-package unmodified-buffer
@@ -73,7 +69,7 @@
 ;; macro.  See commented code at bottom of this file.
 
 ;; Touch: My body wants to be fried slowly.  My mind wants to succeed.
-;;   My soul don't need anything.
+;;   My heart is in love.
 
 ;; Other packages:
 ;; - Modern Navigation in major modes https://github.com/Anoncheg1/firstly-search
@@ -117,16 +113,17 @@ Not require for mode, may be safely removded from
   :group 'unmodified-buffer1)
 
 ;;;###autoload
-(defcustom unmodified-buffer1-undo-not-jump-flag t
-  "Non-nil means prevent `undo' to jump to visible line."
+(defcustom unmodified-buffer1-undo-not-jump-flag nil
+  "Non-nil means prevent `undo' to jump if buffer was restored.
+Works only of the last modification was in visible part of buffer"
   :type 'boolean
   :group 'unmodified-buffer1)
 
-;;;###autoload
-(defcustom unmodified-buffer1-undo-outline-hidden-fix-flag t
-  "Non-nil means show hidden entity if `undo' jump to hidden one."
-  :type 'boolean
-  :group 'unmodified-buffer1)
+;; ;;;###autoload
+;; (defcustom unmodified-buffer1-undo-outline-hidden-fix-flag t
+;;   "Non-nil means show hidden entity if `undo' jump to hidden one."
+;;   :type 'boolean
+;;   :group 'unmodified-buffer1)
 
 (defvar-local unmodified-buffer1--unmod-content nil
   "Buffer content as it was last unmodified.")
@@ -210,7 +207,7 @@ N is the zero-based, return position start from 0."
 ;;   (unmodified-buffer1--str-line-at-pos (unmodified-buffer1--nth-newline-pos st 99) st)) ; foo
 
 
-(require 'outline) ; for undo fix for outline mode
+;; (require 'outline) ; for undo fix for outline mode
 
 
 ;; -- Dict - hash table
@@ -388,13 +385,16 @@ Optional argument ARGS `undo' arguments."
           ;;              (eq (get-char-property pend 'invisible) 'outline)))
           (when (or (<= p start-pos)
                     (>= p end-pos)
-                    (and unmodified-buffer1-undo-outline-hidden-fix-flag
-                         (eq (get-char-property pend 'invisible) 'outline)))
+                    (buffer-modified-p)
+                    ;; (and unmodified-buffer1-undo-outline-hidden-fix-flag
+                    ;;      (eq (get-char-property pend 'invisible) 'outline))
+                    )
             (goto-char p)
             ;; - show outline if line is hidden (fix for Undo for outline.)
-            (when (and unmodified-buffer1-undo-outline-hidden-fix-flag
-                       (eq (get-char-property pend 'invisible) 'outline))
-              (outline-show-entry))))
+            ;; (when (and unmodified-buffer1-undo-outline-hidden-fix-flag
+            ;;            (eq (get-char-property pend 'invisible) 'outline))
+            ;;   (outline-show-entry))
+            ))
         ;; else - buffer not visible
       (apply orig-fun args)))
     ;; (if-let* ((win (get-buffer-window (current-buffer) t)) ; check that buffer is visible
@@ -424,7 +424,7 @@ Optional argument ARGS `undo' arguments."
     ;;       (apply orig-fun args)))
     ;;   ;; else - buffer not visible
     ;;   (apply orig-fun args))
-  ;; - clear modified keys if not buffer is not modified now.
+  ;; - clear modified keys if buffer is not modified now.
   (unless (buffer-modified-p)
     (setq unmodified-buffer1--dict-modified-keys nil))) ; not clear cech, but clear modified list
 
